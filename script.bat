@@ -1,86 +1,99 @@
 @echo off
+setlocal
 chcp 65001 >nul
-title Windows Customizer
-color 0A
+mode con: cols=90 lines=40
+color 0E
 
+:: ПРОВЕРКА ПРАВ
 net session >nul 2>&1
-if %errorlevel% neq 0 (
-    echo start file from administrator name
-    pause
-    exit
+if %errorLevel% neq 0 (
+    echo [!] ОШИБКА: Нужно запустить от АДМИНИСТРАТОРА!
+    pause & exit
 )
 
-:menu
+:MENU
 cls
-echo ==============================
-echo     WINDOWS CUSTOMIZER
-echo ==============================
-echo 1. Speed up windows
-echo 2. turn off telemetry
-echo 3. Ads-fucker
-echo 4. set up Explorer
-echo 5. Dark mode
-echo 6. Fuck-off-Animations
-echo 7. Fuck-offUpdates
-echo 8. Clean system
-echo 0. exit
-echo ==============================
-set /p choice=Выбери пункт:
+echo.
+echo           __         _________________________________________________
+echo         /  \       /                                                 \
+echo        (  o  )     ^|  Freedom-win11 Ultimate v2.0                     ^|
+echo        /     \     ^|  "Qwak! Take control of your machine."           ^|
+echo       /       \    \_________________________________________________/
+echo      /_________\
+echo.
+echo [1] СОЗДАТЬ ТОЧКУ ВОССТАНОВЛЕНИЯ (Рекомендуется!)
+echo.
+echo --- ОПТИМИЗАЦИЯ СИСТЕМЫ ---
+echo [2] Включить "Максимальную производительность" (Power Plan)
+echo [3] Отключить гибернацию (Освободить место на диске)
+echo [4] Очистить DNS-кеш (Ускорение сети)
+echo.
+echo --- UI И ИНТЕРФЕЙС ---
+echo [5] Отключить поиск Bing в меню "Пуск"
+echo [6] Отключить анимации окон (Ускорение отклика)
+echo [7] Отключить Xbox Game Bar и запись
+echo.
+echo --- ОЧИСТКА ---
+echo [8] Глубокая очистка Temp-папок
+echo [0] Выход
+echo ==========================================================================
+set /p usercmd=Выбор: 
 
-if "%choice%"=="1" goto speed
-if "%choice%"=="2" goto telemetry
-if "%choice%"=="3" goto ads
-if "%choice%"=="4" goto explorer
-if "%choice%"=="5" goto dark
-if "%choice%"=="6" goto anim
-if "%choice%"=="7" goto updates
-if "%choice%"=="8" goto clean
-if "%choice%"=="0" exit
-goto menu
+if "%usercmd%"=="1" goto TWEAK_RESTORE
+if "%usercmd%"=="2" goto TWEAK_POWER
+if "%usercmd%"=="3" goto TWEAK_HIBERNATE
+if "%usercmd%"=="4" goto TWEAK_DNS
+if "%usercmd%"=="5" goto TWEAK_SEARCH
+if "%usercmd%"=="6" goto TWEAK_ANIM
+if "%usercmd%"=="7" goto TWEAK_GAME
+if "%usercmd%"=="8" goto TWEAK_CLEAN
+if "%usercmd%"=="0" exit
 
-:speed
-powercfg -setactive SCHEME_MIN
+goto MENU
+
+:: --- ФУНКЦИИ ---
+
+:TWEAK_RESTORE
+echo [*] Создание точки восстановления...
+wmic.exe /Namespace:\\root\default Path SystemRestore Call CreateRestorePoint "Freedom-v2-Backup", 100, 7 >nul
+echo [OK] Готово! Теперь можно безопасно экспериментировать.
+pause & goto MENU
+
+:TWEAK_POWER
+powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61
+echo [OK] Схема "Максимальная производительность" добавлена. Выберите её в настройках питания!
+pause & goto MENU
+
+:TWEAK_HIBERNATE
+powercfg -h off
+echo [OK] Гибернация отключена (освобождено место равно объему ОЗУ).
+pause & goto MENU
+
+:TWEAK_DNS
+ipconfig /flushdns
+echo [OK] DNS-кеш очищен.
+pause & goto MENU
+
+:TWEAK_SEARCH
+reg add "HKCU\Software\Policies\Microsoft\Windows\Explorer" /v DisableSearchBoxSuggestions /t REG_DWORD /d 1 /f
+echo [OK] Поиск Bing в Пуске отключен.
+pause & goto MENU
+
+:TWEAK_ANIM
 reg add "HKCU\Control Panel\Desktop" /v MenuShowDelay /t REG_SZ /d 0 /f
-pause
-goto menu
-
-:telemetry
-reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection" /v AllowTelemetry /t REG_DWORD /d 0 /f
-sc stop DiagTrack
-sc config DiagTrack start= disabled
-pause
-goto menu
-
-:ads
-reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v ShowSyncProviderNotifications /t REG_DWORD /d 0 /f
-pause
-goto menu
-
-:explorer
-reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v Hidden /t REG_DWORD /d 1 /f
-reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v HideFileExt /t REG_DWORD /d 0 /f
-pause
-goto menu
-
-:dark
-reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize" /v AppsUseLightTheme /t REG_DWORD /d 0 /f
-reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize" /v SystemUsesLightTheme /t REG_DWORD /d 0 /f
-pause
-goto menu
-
-:anim
 reg add "HKCU\Control Panel\Desktop" /v UserPreferencesMask /t REG_BINARY /d 9012038010000000 /f
-pause
-goto menu
+echo [OK] Анимации ускорены. (Эффект проявится после перезагрузки)
+pause & goto MENU
 
-:updates
-sc stop wuauserv
-sc config wuauserv start= disabled
-pause
-goto menu
+:TWEAK_GAME
+reg add "HKCU\System\GameConfigStore" /v GameDVR_Enabled /t REG_DWORD /d 0 /f
+echo [OK] Game Bar отключен.
+pause & goto MENU
 
-:clean
-del /s /q %temp%\*
-rd /s /q %temp%
-pause
-goto menu
+:TWEAK_CLEAN
+echo [*] Очистка мусора...
+del /q /s /f %TEMP%\*
+for /d %%x in (%TEMP%\*) do rd /s /q "%%x"
+del /q /s /f C:\Windows\Temp\*
+echo [OK] Система стала чище!
+pause & goto MENU
